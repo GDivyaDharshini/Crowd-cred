@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageSquare, Share2, TrendingUp, Clock, Bookmark, Trash2, Flag, Ban } from "lucide-react";
+import { Heart, MessageSquare, Share2, TrendingUp, Clock, Bookmark, Trash2, Flag, Ban, Image, Smile } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 
@@ -29,7 +29,6 @@ type FeedPost = {
   comments: FeedComment[];
 };
 
-const emojiChoices = ["😀", "😍", "🔥", "🎉", "🚀", "💯", "🙏", "❤️"];
 
 const Feed = () => {
   const [activeTab, setActiveTab] = useState<"trending" | "latest">("trending");
@@ -38,6 +37,18 @@ const Feed = () => {
   const [imageUrl, setImageUrl] = useState("");
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [statusMessage, setStatusMessage] = useState("");
+  const [postDialogOpen, setPostDialogOpen] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  const emojis = [
+    "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚",
+    "😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️",
+    "😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓",
+    "🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵",
+    "🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕","🤑","🤠","💩","👻","💀","☠️","👽","👾","🤖","🎃","😺","😸",
+    "🔥","✨","🌟","💫","⭐","🎉","🎊","🏆","🥇","💯","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💔","❣️",
+    "👍","👎","👏","🙌","🤝","🤜","🤛","✊","👊","🤚","✋","🖐️","👋","🤙","💪","🦾","🙏","🫶","❤️‍🔥","🚀",
+  ];
 
   const isLoggedIn = useMemo(() => Boolean(localStorage.getItem("crowdcred_token")), []);
 
@@ -68,8 +79,6 @@ const Feed = () => {
       setStatusMessage(data.message || "Failed to create post");
     }
   };
-
-  const appendEmoji = (emoji: string) => setNewPost((prev) => `${prev}${emoji}`);
 
   const likePost = async (postId: number) => {
     await api.likePost(postId);
@@ -143,30 +152,109 @@ const Feed = () => {
 
           {isLoggedIn && (
             <div className="glass-card rounded-xl p-4 mb-6">
-              <textarea
-                className="w-full rounded-md bg-muted p-3 text-sm outline-none"
-                rows={3}
-                value={newPost}
-                onChange={(e) => setNewPost(e.target.value)}
-                placeholder="Share your activity with emojis..."
-              />
-              <input
-                className="w-full mt-2 rounded-md bg-muted p-3 text-sm outline-none"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Optional image URL"
-              />
-              <div className="flex flex-wrap gap-2 mt-3">
-                {emojiChoices.map((emoji) => (
+              {/* Avatar + input row */}
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center text-sm font-bold text-primary-foreground shrink-0">
+                  CC
+                </div>
+                {!postDialogOpen ? (
                   <button
-                    key={emoji}
-                    className="px-2 py-1 rounded bg-muted text-sm"
-                    onClick={() => appendEmoji(emoji)}
+                    onClick={() => setPostDialogOpen(true)}
+                    className="w-full rounded-full bg-muted px-4 py-2 text-sm text-left text-muted-foreground border border-border hover:border-primary/40 hover:bg-muted/80 transition-colors"
                   >
-                    {emoji}
+                    Start a post
                   </button>
-                ))}
+                ) : (
+                  <textarea
+                    autoFocus
+                    rows={3}
+                    className="w-full bg-muted rounded-xl px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none resize-none border border-border focus:border-primary transition-colors"
+                    value={newPost}
+                    onChange={(e) => {
+                      setNewPost(e.target.value);
+                      const imgMatch = e.target.value.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg)(\?\S*)?/i);
+                      setImageUrl(imgMatch ? imgMatch[0] : "");
+                    }}
+                    onPaste={(e) => {
+                      const text = e.clipboardData.getData("text");
+                      const imgMatch = text.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg)(\?\S*)?/i);
+                      if (imgMatch) setImageUrl(imgMatch[0]);
+                    }}
+                    placeholder="What do you want to talk about?"
+                  />
+                )}
               </div>
+
+              {/* Image preview */}
+              {imageUrl && (
+                <div className="relative mb-3 ml-13">
+                  <img src={imageUrl} alt="Preview" className="w-full max-h-48 object-cover rounded-lg border border-border" />
+                  <button
+                    onClick={() => setImageUrl("")}
+                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-black/80"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {/* Emoji picker */}
+              {showEmojiPicker && (
+                <div className="mb-2 grid grid-cols-10 gap-1 max-h-40 overflow-y-auto bg-muted rounded-xl p-2">
+                  {emojis.map((emoji) => (
+                    <button
+                      key={emoji}
+                      className="text-xl hover:bg-background rounded p-0.5 transition-colors"
+                      onClick={() => setNewPost((p) => p + emoji)}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Bottom toolbar */}
+              <div className="flex items-center justify-between pt-1 border-t border-border">
+                <div className="flex items-center gap-1">
+                  <button
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${showEmojiPicker ? "text-primary bg-muted" : "text-muted-foreground hover:bg-muted hover:text-yellow-500"}`}
+                    onClick={() => { setPostDialogOpen(true); setShowEmojiPicker((v) => !v); }}
+                  >
+                    <Smile className="w-5 h-5" />
+                  </button>
+                  <button
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${imageUrl ? "text-primary bg-muted" : "text-muted-foreground hover:bg-muted hover:text-blue-500"}`}
+                    onClick={() => { setPostDialogOpen(true); document.getElementById("image-file-input")?.click(); }}
+                  >
+                    <Image className="w-5 h-5 text-blue-500" /> Photo
+                  </button>
+                </div>
+                {postDialogOpen && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => { setPostDialogOpen(false); setNewPost(""); setImageUrl(""); setShowEmojiPicker(false); }}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <Button variant="hero" size="sm" disabled={!newPost.trim()} onClick={handleCreatePost}>
+                      Post
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <input
+                id="image-file-input"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setImageUrl(URL.createObjectURL(file));
+                  e.target.value = "";
+                }}
+              />
             </div>
           )}
 
