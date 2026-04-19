@@ -8,16 +8,33 @@ import { useState, useCallback } from "react";
 import SplashScreen from "@/components/SplashScreen";
 import Index from "./pages/Index";
 import Feed from "./pages/Feed";
-import Courses from "./pages/Courses";
-import Jobs from "./pages/Jobs";
 import Leaderboard from "./pages/Leaderboard";
-import Events from "./pages/Events";
 import Profile from "./pages/Profile";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import { Clock } from "lucide-react";
 
 const queryClient = new QueryClient();
+
+const ComingSoon = ({ page }: { page: string }) => (
+  <div className="min-h-screen bg-background">
+    <Navbar />
+    <main className="container mx-auto px-4 pt-24 pb-16 flex flex-col items-center justify-center min-h-[80vh] text-center">
+      <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-6">
+        <Clock className="w-10 h-10 text-muted-foreground" />
+      </div>
+      <h1 className="font-display text-4xl font-bold mb-3">{page}</h1>
+      <p className="text-muted-foreground text-lg mb-2">Coming Soon</p>
+      <p className="text-muted-foreground text-sm max-w-md">
+        We're working hard to bring you {page.toLowerCase()}. Stay tuned for updates!
+      </p>
+    </main>
+    <Footer />
+  </div>
+);
 
 const App = () => {
   const [showSplash, setShowSplash] = useState(true);
@@ -34,10 +51,10 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/feed" element={<Feed />} />
-              <Route path="/courses" element={<Courses />} />
-              <Route path="/jobs" element={<Jobs />} />
+              <Route path="/courses" element={<ComingSoon page="Courses" />} />
+              <Route path="/jobs" element={<ComingSoon page="Jobs" />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
-              <Route path="/events" element={<Events />} />
+              <Route path="/events" element={<ComingSoon page="Events" />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
