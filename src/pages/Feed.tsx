@@ -34,7 +34,7 @@ const Feed = () => {
   const [activeTab, setActiveTab] = useState<"trending" | "latest">("trending");
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [newPost, setNewPost] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [statusMessage, setStatusMessage] = useState("");
   const [postDialogOpen, setPostDialogOpen] = useState(false);
@@ -69,10 +69,11 @@ const Feed = () => {
 
   const handleCreatePost = async () => {
     if (!newPost.trim()) return;
-    const data = await api.createPost(newPost.trim(), imageUrl.trim() || undefined);
+    const imagePayload = imageUrls.length > 0 ? JSON.stringify(imageUrls) : undefined;
+    const data = await api.createPost(newPost.trim(), imagePayload);
     if (data.post_id) {
       setNewPost("");
-      setImageUrl("");
+      setImageUrls([]);
       setStatusMessage("Post created successfully");
       await loadFeed();
     } else {
@@ -172,29 +173,33 @@ const Feed = () => {
                     value={newPost}
                     onChange={(e) => {
                       setNewPost(e.target.value);
-                      const imgMatch = e.target.value.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg)(\?\S*)?/i);
-                      setImageUrl(imgMatch ? imgMatch[0] : "");
+                      const matches = [...e.target.value.matchAll(/https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg)(\?\S*)?/gi)].map(m => m[0]);
+                      if (matches.length) setImageUrls((prev) => [...new Set([...prev, ...matches])].slice(0, 5));
                     }}
                     onPaste={(e) => {
                       const text = e.clipboardData.getData("text");
                       const imgMatch = text.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|gif|webp|svg)(\?\S*)?/i);
-                      if (imgMatch) setImageUrl(imgMatch[0]);
+                      if (imgMatch) setImageUrls((prev) => prev.includes(imgMatch[0]) || prev.length >= 5 ? prev : [...prev, imgMatch[0]]);
                     }}
                     placeholder="What do you want to talk about?"
                   />
                 )}
               </div>
 
-              {/* Image preview */}
-              {imageUrl && (
-                <div className="relative mb-3 ml-13">
-                  <img src={imageUrl} alt="Preview" className="w-full max-h-48 object-cover rounded-lg border border-border" />
-                  <button
-                    onClick={() => setImageUrl("")}
-                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-black/80"
-                  >
-                    ✕
-                  </button>
+              {/* Image previews */}
+              {imageUrls.length > 0 && (
+                <div className={`mb-3 grid gap-2 ${imageUrls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                  {imageUrls.map((url, i) => (
+                    <div key={i} className="relative">
+                      <img src={url} alt={`Preview ${i + 1}`} className="w-full max-h-48 object-cover rounded-lg border border-border" />
+                      <button
+                        onClick={() => setImageUrls((prev) => prev.filter((_, idx) => idx !== i))}
+                        className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-black/80"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -223,16 +228,16 @@ const Feed = () => {
                     <Smile className="w-5 h-5" />
                   </button>
                   <button
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${imageUrl ? "text-primary bg-muted" : "text-muted-foreground hover:bg-muted hover:text-blue-500"}`}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${imageUrls.length > 0 ? "text-primary bg-muted" : "text-muted-foreground hover:bg-muted hover:text-blue-500"}`}
                     onClick={() => { setPostDialogOpen(true); document.getElementById("image-file-input")?.click(); }}
                   >
-                    <Image className="w-5 h-5 text-blue-500" /> Photo
+                    <Image className="w-5 h-5 text-blue-500" /> Photo {imageUrls.length > 0 && <span className="text-xs">({imageUrls.length}/5)</span>}
                   </button>
                 </div>
                 {postDialogOpen && (
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => { setPostDialogOpen(false); setNewPost(""); setImageUrl(""); setShowEmojiPicker(false); }}
+                      onClick={() => { setPostDialogOpen(false); setNewPost(""); setImageUrls([]); setShowEmojiPicker(false); }}
                       className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       Cancel
@@ -248,10 +253,12 @@ const Feed = () => {
                 id="image-file-input"
                 type="file"
                 accept="image/*"
+                multiple
                 className="hidden"
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) setImageUrl(URL.createObjectURL(file));
+                  const files = Array.from(e.target.files || []);
+                  const urls = files.map((f) => URL.createObjectURL(f));
+                  setImageUrls((prev) => [...new Set([...prev, ...urls])].slice(0, 5));
                   e.target.value = "";
                 }}
               />
@@ -302,9 +309,17 @@ const Feed = () => {
                 </div>
 
                 <p className="text-muted-foreground text-sm leading-relaxed mb-4">{post.content}</p>
-                {post.image_url && (
-                  <img src={post.image_url} alt="Post" className="w-full max-h-96 object-cover rounded-lg mb-4" />
-                )}
+                {post.image_url && (() => {
+                  let urls: string[] = [];
+                  try { urls = JSON.parse(post.image_url!); } catch { urls = [post.image_url!]; }
+                  return (
+                    <div className={`grid gap-2 mb-4 ${urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                      {urls.map((url, i) => (
+                        <img key={i} src={url} alt={`Post image ${i + 1}`} className="w-full max-h-72 object-cover rounded-lg" />
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-2 mb-3">
                   {post.comments.map((comment) => (
