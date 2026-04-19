@@ -36,6 +36,9 @@ const Feed = () => {
   const [newPost, setNewPost] = useState("");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
+  const [expandedComments, setExpandedComments] = useState<Set<number>>(new Set());
+  const [likedComments, setLikedComments] = useState<Set<number>>(new Set());
+  const [commentLikes, setCommentLikes] = useState<Record<number, number>>({});
   const [statusMessage, setStatusMessage] = useState("");
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -321,52 +324,100 @@ const Feed = () => {
                   );
                 })()}
 
-                <div className="space-y-2 mb-3">
-                  {post.comments.map((comment) => (
-                    <p key={comment.id} className="text-xs text-muted-foreground">
-                      <span className="text-foreground font-medium">{comment.author_name}: </span>
-                      {comment.content}
-                    </p>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-4 text-muted-foreground">
-                  <button className="flex items-center gap-1 text-sm hover:text-primary transition-colors" onClick={() => likePost(post.id)}>
-                    <Heart className={`w-4 h-4 ${post.liked_by_me ? "fill-current text-primary" : ""}`} /> {post.likes}
+                {/* Post actions */}
+                <div className="flex items-center gap-1 border-t border-border pt-2 mb-2">
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-primary transition-colors" onClick={() => likePost(post.id)}>
+                    <Heart className={`w-4 h-4 ${post.liked_by_me ? "fill-current text-primary" : ""}`} /> {post.likes} Like
                   </button>
-                  <button className="flex items-center gap-1 text-sm hover:text-primary transition-colors" onClick={() => submitComment(post.id)}>
-                    <MessageSquare className="w-4 h-4" /> {post.comments_count}
+                  <button
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${expandedComments.has(post.id) ? "text-primary bg-muted" : "text-muted-foreground hover:bg-muted hover:text-primary"}`}
+                    onClick={() => {
+                      setExpandedComments((prev) => { const s = new Set(prev); s.has(post.id) ? s.delete(post.id) : s.add(post.id); return s; });
+                      setTimeout(() => document.getElementById(`comment-input-${post.id}`)?.focus(), 0);
+                    }}
+                  >
+                    <MessageSquare className="w-4 h-4" /> {post.comments_count} Comment
                   </button>
-                  <button className="flex items-center gap-1 text-sm hover:text-primary transition-colors ml-auto" onClick={() => sharePost(post.id)}>
-                    <Share2 className="w-4 h-4" />
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-primary transition-colors ml-auto" onClick={() => sharePost(post.id)}>
+                    <Share2 className="w-4 h-4" /> Share
                   </button>
-                  <button className="flex items-center gap-1 text-sm hover:text-secondary transition-colors" onClick={() => savePost(post.id)}>
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-secondary transition-colors" onClick={() => savePost(post.id)}>
                     <Bookmark className={`w-4 h-4 ${post.saved_by_me ? "fill-current text-secondary" : ""}`} />
                   </button>
-                  <button className="flex items-center gap-1 text-sm hover:text-amber-500 transition-colors" onClick={() => reportPost(post.id)}>
+                  <button className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-amber-500 transition-colors" onClick={() => reportPost(post.id)}>
                     <Flag className="w-4 h-4" />
                   </button>
                   {!post.is_owner && (
-                    <button className="flex items-center gap-1 text-sm hover:text-destructive transition-colors" onClick={() => blockUser(post.author_id)}>
+                    <button className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors" onClick={() => blockUser(post.author_id)}>
                       <Ban className="w-4 h-4" />
                     </button>
                   )}
                   {post.is_owner && (
-                    <button className="flex items-center gap-1 text-sm hover:text-destructive transition-colors" onClick={() => deletePost(post.id)}>
+                    <button className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive transition-colors" onClick={() => deletePost(post.id)}>
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
-                <div className="mt-3">
-                  <input
-                    className="w-full rounded-md bg-muted p-2 text-sm outline-none"
-                    value={commentInputs[post.id] || ""}
-                    onChange={(e) =>
-                      setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
-                    }
-                    placeholder="Write a comment with emoji..."
-                  />
-                </div>
+
+                {/* Comments list */}
+                {expandedComments.has(post.id) && post.comments.length > 0 && (
+                  <div className="space-y-4 border-t border-border pt-3 mb-3">
+                    {post.comments.map((comment) => (
+                      <div key={comment.id} className="flex gap-2">
+                        <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
+                          {comment.author_name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="flex-1">
+                          <div className="bg-muted rounded-xl px-3 py-2">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className="text-sm font-semibold text-foreground">{comment.author_name}</span>
+                              <span className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleDateString()}</span>
+                            </div>
+                            <p className="text-sm text-foreground">{comment.content}</p>
+                          </div>
+                          <div className="flex items-center gap-3 mt-1 px-1">
+                            <button
+                              className={`text-xs font-semibold transition-colors ${likedComments.has(comment.id) ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
+                              onClick={() => {
+                                const liked = likedComments.has(comment.id);
+                                setLikedComments((prev) => { const s = new Set(prev); liked ? s.delete(comment.id) : s.add(comment.id); return s; });
+                                setCommentLikes((prev) => ({ ...prev, [comment.id]: (prev[comment.id] ?? 0) + (liked ? -1 : 1) }));
+                              }}
+                            >
+                              Like{(commentLikes[comment.id] ?? 0) > 0 ? ` · ${commentLikes[comment.id]}` : ""}
+                            </button>
+                            <button
+                              className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
+                              onClick={() => {
+                                setCommentInputs((prev) => ({ ...prev, [post.id]: `@${comment.author_name} ` }));
+                                setTimeout(() => document.getElementById(`comment-input-${post.id}`)?.focus(), 0);
+                              }}
+                            >
+                              Reply
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Comment input */}
+                {expandedComments.has(post.id) && (
+                  <div className="flex gap-2 items-center mt-2">
+                    <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
+                      CC
+                    </div>
+                    <input
+                      id={`comment-input-${post.id}`}
+                      className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none border border-border focus:border-primary transition-colors"
+                      value={commentInputs[post.id] || ""}
+                      onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                      onKeyDown={(e) => e.key === "Enter" && submitComment(post.id)}
+                      placeholder="Add a comment..."
+                    />
+                  </div>
+                )}
               </motion.div>
             ))}
           </div>
