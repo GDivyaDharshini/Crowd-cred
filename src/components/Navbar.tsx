@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Zap, Menu, X, Sun, Moon, User } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/contexts/AuthContext";
 
 const navItems = [
   { label: "Feed", path: "/feed" },
@@ -19,6 +20,7 @@ const Navbar = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
 
   return (
     <motion.nav
@@ -81,42 +83,58 @@ const Navbar = () => {
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm font-semibold">Guest User</p>
-                    <p className="text-xs text-muted-foreground">Not logged in</p>
+                    <p className="text-sm font-semibold">{isAuthenticated ? user?.name ?? "My account" : "Guest User"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {isAuthenticated ? "Manage your account and profile settings." : "Not logged in"}
+                    </p>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">Access your profile, courses, hackathons and preferences from here.</p>
+                <p className="text-xs text-muted-foreground">
+                  {isAuthenticated ? "Access your profile, courses, hackathons and preferences from here." : "Sign in to access your dashboard and settings."}
+                </p>
               </div>
               <DropdownMenuSeparator />
-              <Link to="/login">
-                <DropdownMenuItem className="rounded-md">Log in</DropdownMenuItem>
-              </Link>
-              <Link to="/signup">
-                <DropdownMenuItem className="rounded-md">Sign Up</DropdownMenuItem>
-              </Link>
-              <DropdownMenuSeparator />
-              <Link to="/profile">
-                <DropdownMenuItem className="rounded-md">View Profile</DropdownMenuItem>
-              </Link>
-              <Link to="/courses">
-                <DropdownMenuItem className="rounded-md">Courses</DropdownMenuItem>
-              </Link>
-              <Link to="/events">
-                <DropdownMenuItem className="rounded-md">Events</DropdownMenuItem>
-              </Link>
+              {isAuthenticated ? (
+                <>
+                  <Link to="/profile">
+                    <DropdownMenuItem className="rounded-md">View Profile</DropdownMenuItem>
+                  </Link>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className="rounded-md">
+                    <button type="button" onClick={logout}>Logout</button>
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <>
+                  <Link to="/login">
+                    <DropdownMenuItem className="rounded-md">Log in</DropdownMenuItem>
+                  </Link>
+                  <Link to="/signup">
+                    <DropdownMenuItem className="rounded-md">Sign Up</DropdownMenuItem>
+                  </Link>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Link to="/login">
-            <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
-              Log in
+          {isAuthenticated ? (
+            <Button variant="hero" size="sm" onClick={logout}>
+              Logout
             </Button>
-          </Link>
-          <Link to="/signup">
-            <Button variant="hero" size="sm">
-              Sign Up
-            </Button>
-          </Link>
+          ) : (
+            <>
+              <Link to="/login">
+                <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
+                  Log in
+                </Button>
+              </Link>
+              <Link to="/signup">
+                <Button variant="hero" size="sm">
+                  Sign Up
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile toggle */}
@@ -148,12 +166,24 @@ const Navbar = () => {
             </Link>
           ))}
           <div className="flex gap-2 pt-2">
-            <Link to="/login" className="flex-1">
-              <Button variant="glass" className="w-full" size="sm">Log in</Button>
-            </Link>
-            <Link to="/signup" className="flex-1">
-              <Button variant="hero" className="w-full" size="sm">Sign Up</Button>
-            </Link>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="flex-1 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Logout
+              </button>
+            ) : (
+              <>
+                <Link to="/login" className="flex-1">
+                  <Button variant="glass" className="w-full" size="sm">Log in</Button>
+                </Link>
+                <Link to="/signup" className="flex-1">
+                  <Button variant="hero" className="w-full" size="sm">Sign Up</Button>
+                </Link>
+              </>
+            )}
           </div>
         </motion.div>
       )}

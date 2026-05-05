@@ -1,10 +1,12 @@
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageSquare, Share2, TrendingUp, Clock, Bookmark, Trash2, Flag, Ban, Image, Smile } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 type FeedComment = {
   id: number;
@@ -31,6 +33,7 @@ type FeedPost = {
 
 
 const Feed = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"trending" | "latest">("trending");
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [newPost, setNewPost] = useState("");
@@ -42,6 +45,7 @@ const Feed = () => {
   const [statusMessage, setStatusMessage] = useState("");
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   const emojis = [
     "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚",
@@ -53,10 +57,11 @@ const Feed = () => {
     "👍","👎","👏","🙌","🤝","🤜","🤛","✊","👊","🤚","✋","🖐️","👋","🤙","💪","🦾","🙏","🫶","❤️‍🔥","🚀",
   ];
 
-  const isLoggedIn = useMemo(() => Boolean(localStorage.getItem("crowdcred_token")), []);
-
   const loadFeed = async () => {
-    if (!isLoggedIn) return;
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
+    }
     const data = await api.getFeed();
     if (Array.isArray(data)) {
       setPosts(data);
@@ -68,10 +73,14 @@ const Feed = () => {
   useEffect(() => {
     loadFeed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isAuthenticated]);
 
   const handleCreatePost = async () => {
     if (!newPost.trim()) return;
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
+    }
     const imagePayload = imageUrls.length > 0 ? JSON.stringify(imageUrls) : undefined;
     const data = await api.createPost(newPost.trim(), imagePayload);
     if (data.post_id) {

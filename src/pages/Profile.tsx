@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit, Save, XCircle, Award, BookOpen, MapPin, Link as LinkIcon } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 const STORAGE_KEY = "crowdcred-profile";
 
@@ -27,21 +28,62 @@ const defaultProfile = {
 type ProfileData = typeof defaultProfile;
 
 const Profile = () => {
-  const [profile, setProfile] = useState<ProfileData>(defaultProfile);
-  const [draft, setDraft] = useState<ProfileData>(defaultProfile);
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  const [profile, setProfile] = useState<ProfileData>(() => {
+    // Try to load user-specific profile from localStorage
+    if (user?.id) {
+      const saved = localStorage.getItem(`crowdcred_profile_${user.id}`);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          // Fall back to default if parse fails
+        }
+      }
+    }
+    // Use default only if no user-specific profile found
+    return {
+      ...defaultProfile,
+      fullName: user?.name ?? defaultProfile.fullName,
+      displayName: user?.name?.split(" ")[0] || defaultProfile.displayName,
+      email: user?.email ?? defaultProfile.email,
+    };
+  });
+  const [draft, setDraft] = useState<ProfileData>(profile);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      setProfile(JSON.parse(saved));
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
     }
-  }, []);
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-  }, [profile]);
+    // Load user-specific profile whenever user changes
+    if (user?.id) {
+      const saved = localStorage.getItem(`crowdcred_profile_${user.id}`);
+      if (saved) {
+        try {
+          const loadedProfile = JSON.parse(saved);
+          setProfile(loadedProfile);
+          setDraft(loadedProfile);
+        } catch {
+          // Keep current profile if parse fails
+        }
+      }
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    // Save profile with user-specific key
+    if (user?.id) {
+      localStorage.setItem(`crowdcred_profile_${user.id}`, JSON.stringify(profile));
+    }
+  }, [profile, user?.id]);
 
   const startEditing = () => {
     setDraft(profile);
@@ -59,6 +101,7 @@ const Profile = () => {
     setProfile(draft);
     setIsEditing(false);
     setMessage("Profile saved successfully.");
+    setTimeout(() => setMessage(""), 3000);
   };
 
   const updateDraft = (field: keyof ProfileData, value: string) => {

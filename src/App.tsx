@@ -10,12 +10,15 @@ import Index from "./pages/Index";
 import Feed from "./pages/Feed";
 import Leaderboard from "./pages/Leaderboard";
 import Profile from "./pages/Profile";
+import ProfileCompletion from "./pages/ProfileCompletion";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import RequireAuth from "./components/RequireAuth";
+import { AuthProvider } from "./contexts/AuthContext";
 import { Clock } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -42,30 +45,31 @@ const App = () => {
   const handleSplashComplete = useCallback(() => setShowSplash(false), []);
 
   return (
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/feed" element={<Feed />} />
-              <Route path="/courses" element={<ComingSoon page="Courses" />} />
-              <Route path="/jobs" element={<ComingSoon page="Jobs" />} />
-              <Route path="/leaderboard" element={<Leaderboard />} />
-              <Route path="/events" element={<ComingSoon page="Events" />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/feed" element={<Feed />} />
+                <Route path="/courses" element={<ComingSoon page="Courses" />} />
+                <Route path="/jobs" element={<ComingSoon page="Jobs" />} />
+                <Route path="/leaderboard" element={<Leaderboard />} />
+                <Route path="/events" element={<ComingSoon page="Events" />} />
+                <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />              <Route path="/profile-setup" element={<RequireAuth><ProfileCompletion /></RequireAuth>} />                <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 };
 

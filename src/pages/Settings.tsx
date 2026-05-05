@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { User, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/contexts/AuthContext";
 
 const defaultSettings = {
   notifications: true,
@@ -19,7 +20,15 @@ const defaultSettings = {
 
 const Settings = () => {
   const { theme, toggleTheme } = useTheme();
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [settings, setSettings] = useState(defaultSettings);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     const saved = localStorage.getItem("crowdcred-settings");
@@ -61,8 +70,8 @@ const Settings = () => {
                   </Avatar>
                   <div>
                     <p className="text-sm uppercase tracking-[0.2em] text-muted-foreground">Hello...</p>
-                    <p className="text-base font-semibold">User_123</p>
-                    <p className="text-xs text-muted-foreground">user_123@gmail.com</p>
+                    <p className="text-base font-semibold">{user?.name ?? "User_123"}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email ?? "user_123@gmail.com"}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 rounded-full bg-muted px-4 py-2">
