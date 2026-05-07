@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,13 +6,21 @@ import { Label } from "@/components/ui/label";
 import { Link, useNavigate } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { api } from "../lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { isAuthenticated, login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,9 +28,15 @@ const Login = () => {
     setLoading(true);
     try {
       const data = await api.login({ email, password });
-      if (data.token) {
-        localStorage.setItem("crowdcred_token", data.token);
-        navigate("/");
+      if (data.token && data.user) {
+        login(data.user, data.token);
+        // Check if user has already completed profile
+        const profileCompleted = localStorage.getItem(`crowdcred_user_${data.user.id}_profile_completed`);
+        if (profileCompleted === "true") {
+          navigate("/");
+        } else {
+          navigate("/profile-setup");
+        }
       } else {
         setError(data.message || "Login failed");
       }

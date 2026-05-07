@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,9 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Link, useNavigate } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { api } from "../lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const { isAuthenticated, login } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -16,15 +18,22 @@ const Signup = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
       const data = await api.register({ name: `${firstName} ${lastName}`.trim(), email, password });
-      if (data.token) {
-        localStorage.setItem("crowdcred_token", data.token);
-        navigate("/"); 
+      if (data.token && data.user) {
+        login(data.user, data.token);
+        // New user, always go to profile setup
+        navigate("/profile-setup");
       } else {
         setError(data.message || "Signup failed");
       }

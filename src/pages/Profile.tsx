@@ -1,100 +1,303 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Flame, Heart, Award, BookOpen, MapPin, Link as LinkIcon, Edit, Star } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Edit, Save, XCircle, Award, BookOpen, MapPin, Link as LinkIcon } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+
+const STORAGE_KEY = "crowdcred-profile";
+
+const defaultProfile = {
+  displayName: "User_123",
+  fullName: "Aarav Sharma",
+  gender: "Female",
+  location: "Paris, France",
+  skills: ["DSA", "C++", "JavaScript"],
+  workRole: "Student at University",
+  accountType: "Free",
+  bio: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris maximus nulla risus, vitae facilisis ex convallis eu. Donec massa neque, tincidunt a cursus ut, faucibus a tortor.",
+  homepage: "github.com/aarav",
+  email: "user_123@gmail.com",
+};
+
+type ProfileData = typeof defaultProfile;
 
 const Profile = () => {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  const [profile, setProfile] = useState<ProfileData>(() => {
+    // Try to load user-specific profile from localStorage
+    if (user?.id) {
+      const saved = localStorage.getItem(`crowdcred_profile_${user.id}`);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          // Fall back to default if parse fails
+        }
+      }
+    }
+    // Use default only if no user-specific profile found
+    return {
+      ...defaultProfile,
+      fullName: user?.name ?? defaultProfile.fullName,
+      displayName: user?.name?.split(" ")[0] || defaultProfile.displayName,
+      email: user?.email ?? defaultProfile.email,
+    };
+  });
+  const [draft, setDraft] = useState<ProfileData>(profile);
+  const [isEditing, setIsEditing] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
+    }
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    // Load user-specific profile whenever user changes
+    if (user?.id) {
+      const saved = localStorage.getItem(`crowdcred_profile_${user.id}`);
+      if (saved) {
+        try {
+          const loadedProfile = JSON.parse(saved);
+          setProfile(loadedProfile);
+          setDraft(loadedProfile);
+        } catch {
+          // Keep current profile if parse fails
+        }
+      }
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    // Save profile with user-specific key
+    if (user?.id) {
+      localStorage.setItem(`crowdcred_profile_${user.id}`, JSON.stringify(profile));
+    }
+  }, [profile, user?.id]);
+
+  const startEditing = () => {
+    setDraft(profile);
+    setMessage("");
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setDraft(profile);
+    setIsEditing(false);
+    setMessage("");
+  };
+
+  const saveProfile = () => {
+    setProfile(draft);
+    setIsEditing(false);
+    setMessage("Profile saved successfully.");
+    setTimeout(() => setMessage(""), 3000);
+  };
+
+  const updateDraft = (field: keyof ProfileData, value: string) => {
+    if (field === "skills") {
+      setDraft({ ...draft, skills: value.split(",").map((skill) => skill.trim()).filter(Boolean) });
+    } else {
+      setDraft({ ...draft, [field]: value } as ProfileData);
+    }
+  };
+
+  const skillString = draft.skills.join(", ");
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container mx-auto px-4 pt-24 pb-16 max-w-3xl">
-        {/* Profile Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card rounded-2xl p-6 mb-6">
-          <div className="flex flex-col sm:flex-row items-start gap-6">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center text-2xl font-bold text-primary-foreground shrink-0">
-              AS
+      <main className="container mx-auto px-4 pt-24 pb-16">
+        <div className="grid gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
+          <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="glass-card rounded-3xl p-6">
+            <div className="mb-8">
+              <h2 className="font-display text-lg font-bold mb-1">CrowdCred</h2>
+              <p className="text-sm text-muted-foreground">Profile navigation</p>
             </div>
-            <div className="flex-1">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h1 className="font-display text-2xl font-bold">Aarav Sharma</h1>
-                  <p className="text-muted-foreground text-sm">Full-Stack Developer & Open Source Enthusiast</p>
-                </div>
-                <Button variant="glass" size="sm"><Edit className="w-4 h-4 mr-1" /> Edit</Button>
-              </div>
-              <div className="flex flex-wrap gap-3 mt-3 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> Bangalore, India</span>
-                <span className="flex items-center gap-1"><LinkIcon className="w-3 h-3" /> github.com/aarav</span>
-              </div>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {["React", "TypeScript", "Node.js", "AWS", "Python"].map(skill => (
-                  <span key={skill} className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">{skill}</span>
-                ))}
-              </div>
-            </div>
-          </div>
+            <nav className="space-y-2">
+              <Link to="/profile" className="block rounded-2xl px-4 py-3 text-sm font-medium text-foreground bg-primary/10">Profile</Link>
+              <Link to="/events" className="block rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted">Hackathons</Link>
+              <Link to="/courses" className="block rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted">Courses</Link>
+              <Link to="/settings" className="block rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted">Settings</Link>
+            </nav>
+          </motion.aside>
 
-          {/* Stats row */}
-          <div className="grid grid-cols-4 gap-4 mt-6 pt-6 border-t border-border">
-            {[
-              { icon: Heart, label: "Total Likes", value: "2,340", color: "text-primary" },
-              { icon: Award, label: "Posts", value: "67", color: "text-accent" },
-              { icon: Flame, label: "Day Streak", value: "45", color: "text-secondary" },
-              { icon: BookOpen, label: "Courses", value: "8", color: "text-primary" },
-            ].map((stat, i) => (
-              <div key={i} className="text-center">
-                <stat.icon className={`w-5 h-5 mx-auto mb-1 ${stat.color}`} />
-                <p className="font-display font-bold text-lg">{stat.value}</p>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
+          <section className="space-y-6">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card rounded-3xl p-6">
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex items-center gap-5">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-gradient-primary text-3xl font-bold text-primary-foreground">
+                    {profile.displayName.charAt(0)}
+                  </div>
+                  <div className="max-w-2xl">
+                    {isEditing ? (
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="fullName">Full name</Label>
+                          <Input
+                            id="fullName"
+                            value={draft.fullName}
+                            onChange={(e) => updateDraft("fullName", e.target.value)}
+                            className="mt-2"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="displayName">Display name</Label>
+                          <Input
+                            id="displayName"
+                            value={draft.displayName}
+                            onChange={(e) => updateDraft("displayName", e.target.value)}
+                            className="mt-2"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm uppercase tracking-[0.2em] text-muted-foreground">{profile.displayName}</p>
+                        <h1 className="font-display text-3xl font-bold">{profile.fullName}</h1>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">{profile.bio}</p>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {isEditing ? (
+                    <>
+                      <Button variant="hero" size="sm" onClick={saveProfile}>
+                        <Save className="w-4 h-4 mr-1" /> Save
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={cancelEditing}>
+                        <XCircle className="w-4 h-4 mr-1" /> Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="glass" size="sm" onClick={startEditing}>
+                      <Edit className="w-4 h-4 mr-1" /> Edit
+                    </Button>
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-        </motion.div>
+              {message && (
+                <div className="mt-4 rounded-3xl bg-primary/10 px-4 py-3 text-sm text-primary">
+                  {message}
+                </div>
+              )}
+            </motion.div>
 
-        {/* Achievements */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <h2 className="font-display text-xl font-bold mb-4">Recent Achievements</h2>
-          <div className="space-y-3">
-            {[
-              { title: "Won 1st at DevHacks 2026 🏆", date: "Feb 2026", likes: 234 },
-              { title: "AWS Solutions Architect Certified ☁️", date: "Jan 2026", likes: 189 },
-              { title: "Published React Animation Library 📦", date: "Dec 2025", likes: 456 },
-            ].map((ach, i) => (
-              <div key={i} className="glass-card rounded-xl p-4 flex items-center justify-between">
-                <div>
-                  <p className="font-display font-semibold text-sm">{ach.title}</p>
-                  <p className="text-xs text-muted-foreground">{ach.date}</p>
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="glass-card rounded-3xl p-6">
+              <h2 className="font-display text-xl font-bold mb-5">Profile Details</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Display name</p>
+                  {isEditing ? (
+                    <Input value={draft.displayName} onChange={(e) => updateDraft("displayName", e.target.value)} className="mt-2" />
+                  ) : (
+                    <p className="mt-2 font-medium">{profile.displayName}</p>
+                  )}
                 </div>
-                <div className="flex items-center gap-1 text-sm text-primary">
-                  <Heart className="w-4 h-4" /> {ach.likes}
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Gender</p>
+                  {isEditing ? (
+                    <Input value={draft.gender} onChange={(e) => updateDraft("gender", e.target.value)} className="mt-2" />
+                  ) : (
+                    <p className="mt-2 font-medium">{profile.gender}</p>
+                  )}
+                </div>
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Location</p>
+                  {isEditing ? (
+                    <Input value={draft.location} onChange={(e) => updateDraft("location", e.target.value)} className="mt-2" />
+                  ) : (
+                    <p className="mt-2 font-medium">{profile.location}</p>
+                  )}
+                </div>
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Skills</p>
+                  {isEditing ? (
+                    <Input value={skillString} onChange={(e) => updateDraft("skills", e.target.value)} className="mt-2" />
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {profile.skills.map((skill) => (
+                        <span key={skill} className="rounded-full bg-background px-3 py-1 text-xs font-medium text-muted-foreground ring-1 ring-border">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Work Role</p>
+                  {isEditing ? (
+                    <Input value={draft.workRole} onChange={(e) => updateDraft("workRole", e.target.value)} className="mt-2" />
+                  ) : (
+                    <p className="mt-2 font-medium">{profile.workRole}</p>
+                  )}
+                </div>
+                <div className="rounded-3xl bg-muted px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Account Type</p>
+                  {isEditing ? (
+                    <Input value={draft.accountType} onChange={(e) => updateDraft("accountType", e.target.value)} className="mt-2" />
+                  ) : (
+                    <p className="mt-2 font-medium">{profile.accountType}</p>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        </motion.div>
 
-        {/* Enrolled Courses */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mt-8">
-          <h2 className="font-display text-xl font-bold mb-4">Enrolled Courses</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              { title: "System Design Masterclass", progress: 72, rating: 4.9 },
-              { title: "AI & ML Fundamentals", progress: 45, rating: 4.7 },
-            ].map((course, i) => (
-              <div key={i} className="glass-card rounded-xl p-4">
-                <p className="font-display font-semibold text-sm mb-2">{course.title}</p>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                  <Star className="w-3 h-3 text-secondary" /> {course.rating}
-                </div>
-                <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-gradient-primary rounded-full" style={{ width: `${course.progress}%` }} />
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">{course.progress}% complete</p>
+              <div className="mt-5 rounded-3xl bg-muted px-4 py-4">
+                <p className="text-sm text-muted-foreground">About</p>
+                {isEditing ? (
+                  <Textarea value={draft.bio} onChange={(e) => updateDraft("bio", e.target.value)} className="mt-2" />
+                ) : (
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{profile.bio}</p>
+                )}
               </div>
-            ))}
-          </div>
-        </motion.div>
+
+              <div className="mt-5 rounded-3xl bg-muted px-4 py-4">
+                <p className="text-sm text-muted-foreground">Email</p>
+                {isEditing ? (
+                  <Input value={draft.email} onChange={(e) => updateDraft("email", e.target.value)} className="mt-2" />
+                ) : (
+                  <p className="mt-2 font-medium">{profile.email}</p>
+                )}
+                <div className="mt-4 text-sm text-muted-foreground">Homepage: {profile.homepage}</div>
+              </div>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-4">
+              <div className="glass-card rounded-3xl p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">Hackathons</h2>
+                    <p className="text-sm text-muted-foreground">Past events and participation.</p>
+                  </div>
+                  <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Coming soon</span>
+                </div>
+                <div className="mt-6 rounded-3xl bg-muted px-4 py-10 text-center text-sm text-muted-foreground">Hackathon history will appear here once available.</div>
+              </div>
+
+              <div className="glass-card rounded-3xl p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">Courses</h2>
+                    <p className="text-sm text-muted-foreground">Your enrolled course progress.</p>
+                  </div>
+                  <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Coming soon</span>
+                </div>
+                <div className="mt-6 rounded-3xl bg-muted px-4 py-10 text-center text-sm text-muted-foreground">Course activity will show here once it is added.</div>
+              </div>
+            </motion.div>
+          </section>
+        </div>
       </main>
       <Footer />
     </div>
