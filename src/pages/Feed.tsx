@@ -157,13 +157,13 @@ const Feed = () => {
             </Button>
           </motion.div>
 
-          {!isLoggedIn && (
+          {!isAuthenticated && (
             <div className="glass-card rounded-xl p-4 mb-4 text-sm text-muted-foreground">
               Please log in first to create posts and interact with feed actions.
             </div>
           )}
 
-          {isLoggedIn && (
+          {isAuthenticated && (
             <div className="glass-card rounded-xl p-4 mb-6">
               {/* Avatar + input row */}
               <div className="flex items-center gap-3 mb-3">
