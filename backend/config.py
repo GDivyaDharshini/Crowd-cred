@@ -8,7 +8,9 @@ class Config:
     # SQLAlchemy Configuration
     # Uses SQLite by default, easily swap to PostgreSQL by updating database URI in env
     base_dir = os.path.abspath(os.path.dirname(__file__))
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', f"sqlite:///{os.path.join(base_dir, 'app.db')}")
+    # Use /tmp on Vercel (read-only filesystem), local path otherwise
+    _db_dir = '/tmp' if os.environ.get('VERCEL') else base_dir
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', f"sqlite:///{os.path.join(_db_dir, 'app.db')}")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # JWT Configuration
