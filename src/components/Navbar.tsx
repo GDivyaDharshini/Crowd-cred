@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { motion } from "framer-motion";
-import { Zap, Menu, X, Sun, Moon, User } from "lucide-react";
+import { Menu, X, Sun, Moon, User } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,8 +30,12 @@ const Navbar = () => {
     >
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-            <Zap className="w-5 h-5 text-primary-foreground" />
+          <div className="flex items-center justify-center">
+            <img
+              src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
+              alt="CrowdCred Logo"
+              className="w-20 h-20 object-contain"
+            />
           </div>
           <span className="font-display text-xl font-bold text-foreground group-hover:text-gradient-primary transition-colors">
             CrowdCred
@@ -61,7 +65,11 @@ const Navbar = () => {
             onClick={toggleTheme}
             className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
-            {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            {theme === "dark" ? (
+              <Sun className="w-5 h-5" />
+            ) : (
+              <Moon className="w-5 h-5" />
+            )}
           </button>
 
           <DropdownMenu>
@@ -74,7 +82,11 @@ const Navbar = () => {
                 </Avatar>
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-64 px-2 py-2">
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-64 px-2 py-2"
+            >
               <div className="space-y-2 rounded-2xl bg-muted px-3 py-3">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-12 w-12">
@@ -83,34 +95,50 @@ const Navbar = () => {
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm font-semibold">{isAuthenticated ? user?.name ?? "My account" : "Guest User"}</p>
+                    <p className="text-sm font-semibold">
+                      {isAuthenticated
+                        ? user?.name ?? "My account"
+                        : "Guest User"}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {isAuthenticated ? "Manage your account and profile settings." : "Not logged in"}
+                      {isAuthenticated
+                        ? "Manage your account and profile settings."
+                        : "Not logged in"}
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {isAuthenticated ? "Access your profile, courses, hackathons and preferences from here." : "Sign in to access your dashboard and settings."}
+                  {isAuthenticated
+                    ? "Access your profile, courses, hackathons and preferences from here."
+                    : "Sign in to access your dashboard and settings."}
                 </p>
               </div>
               <DropdownMenuSeparator />
               {isAuthenticated ? (
                 <>
                   <Link to="/profile">
-                    <DropdownMenuItem className="rounded-md">View Profile</DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-md">
+                      View Profile
+                    </DropdownMenuItem>
                   </Link>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="rounded-md">
-                    <button type="button" onClick={logout}>Logout</button>
+                    <button type="button" onClick={logout}>
+                      Logout
+                    </button>
                   </DropdownMenuItem>
                 </>
               ) : (
                 <>
                   <Link to="/login">
-                    <DropdownMenuItem className="rounded-md">Log in</DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-md">
+                      Log in
+                    </DropdownMenuItem>
                   </Link>
                   <Link to="/signup">
-                    <DropdownMenuItem className="rounded-md">Sign Up</DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-md">
+                      Sign Up
+                    </DropdownMenuItem>
                   </Link>
                 </>
               )}
@@ -124,7 +152,10 @@ const Navbar = () => {
           ) : (
             <>
               <Link to="/login">
-                <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
+                <Button
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-foreground"
+                >
                   Log in
                 </Button>
               </Link>
@@ -143,10 +174,21 @@ const Navbar = () => {
             onClick={toggleTheme}
             className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
-            {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            {theme === "dark" ? (
+              <Sun className="w-5 h-5" />
+            ) : (
+              <Moon className="w-5 h-5" />
+            )}
           </button>
-          <button className="text-foreground" onClick={() => setMobileOpen(!mobileOpen)}>
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          <button
+            className="text-foreground"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
           </button>
         </div>
       </div>
@@ -159,7 +201,11 @@ const Navbar = () => {
           className="md:hidden glass border-t border-border px-4 pb-4"
         >
           {navItems.map((item) => (
-            <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)}>
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={() => setMobileOpen(false)}
+            >
               <div className="py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
                 {item.label}
               </div>
@@ -177,10 +223,14 @@ const Navbar = () => {
             ) : (
               <>
                 <Link to="/login" className="flex-1">
-                  <Button variant="glass" className="w-full" size="sm">Log in</Button>
+                  <Button variant="glass" className="w-full" size="sm">
+                    Log in
+                  </Button>
                 </Link>
                 <Link to="/signup" className="flex-1">
-                  <Button variant="hero" className="w-full" size="sm">Sign Up</Button>
+                  <Button variant="hero" className="w-full" size="sm">
+                    Sign Up
+                  </Button>
                 </Link>
               </>
             )}
