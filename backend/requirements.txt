@@ -7,3 +7,4 @@ python-dotenv==1.0.0
 razorpay==1.4.1
 Flask-Mail==0.9.1
 SQLAlchemy==2.0.49
+psycopg2-binary==2.9.9
