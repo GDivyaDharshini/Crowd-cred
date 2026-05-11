@@ -1,8 +1,9 @@
 import sys
 import os
 
-sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+# Add parent directory so 'backend' package can be resolved
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from app import create_app
+from backend.app import create_app
 
 app = create_app()
