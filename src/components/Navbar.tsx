@@ -32,7 +32,7 @@ const Navbar = () => {
         <Link to="/" className="flex items-center gap-2 group">
           <div className="flex items-center justify-center">
             <img
-              src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
+              src={theme === "dark" ? "dark.png" : "light.png"}
               alt="CrowdCred Logo"
               className="w-20 h-20 object-contain"
             />
