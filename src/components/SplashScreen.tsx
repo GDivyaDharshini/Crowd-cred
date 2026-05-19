@@ -1,10 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTheme } from "@/hooks/use-theme";
 
 const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
   const [show, setShow] = useState(true);
-
+const { theme, toggleTheme } = useTheme();
   useEffect(() => {
     const timer = setTimeout(() => {
       setShow(false);
@@ -27,9 +28,13 @@ const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
-              className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center glow-primary"
+             
             >
-              <Zap className="w-10 h-10 text-primary-foreground" />
+                           <img
+              src={theme === "dark" ? "public/logo-dark.png" : "public/logo-light.png"}
+              alt="CrowdCred Logo"
+              className="w-60 h-60 object-contain"
+            />
             </motion.div>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -37,7 +42,7 @@ const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
               transition={{ delay: 0.6, duration: 0.5 }}
               className="font-display text-4xl font-bold text-gradient-primary"
             >
-              CrowdCred
+              
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}

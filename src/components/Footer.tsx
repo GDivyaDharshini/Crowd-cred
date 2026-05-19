@@ -1,14 +1,20 @@
 import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
+import { useTheme } from "@/hooks/use-theme";
 
 const Footer = () => {
+  const { theme, toggleTheme } = useTheme();
   return (
     <footer className="border-t border-border py-12">
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <Zap className="w-4 h-4 text-primary-foreground" />
+            <div>
+               <img
+              src={theme === "dark" ? "public/logo-dark.png" : "public/logo-light.png"}
+              alt="CrowdCred Logo"
+              className="w-20 h-20 object-contain"
+            />
             </div>
             <span className="font-display text-lg font-bold">CrowdCred</span>
           </Link>
